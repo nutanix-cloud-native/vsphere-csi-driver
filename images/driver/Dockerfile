@@ -70,13 +70,14 @@ RUN set -eu; \
       xfsprogs \
       openssl \
       openssl-libs \
-      libssh2; \
+      libssh2 \
+      rpm; \
     check_min() { \
       pkg="$1"; \
       min="$2"; \
       ver="$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$pkg")"; \
-      lowest="$(printf '%s\n%s\n' "$min" "$ver" | sort -V | head -n1)"; \
-      if [ "$lowest" != "$min" ]; then \
+      cmp="$(rpm --eval "%{lua:print(rpm.vercmp('${ver}', '${min}'))}")"; \
+      if [ "$cmp" -lt 0 ]; then \
         echo "ERROR: $pkg ${ver} is older than required ${min}" >&2; \
         exit 1; \
       fi; \
