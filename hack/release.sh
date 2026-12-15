@@ -26,7 +26,7 @@ set -x
 DO_WINDOWS_BUILD=${DO_WINDOWS_BUILD_ENV:-true}
 
 # BASE_REPO is the root path of the image repository
-readonly BASE_IMAGE_REPO=ghcr.io/mesosphere/cloud-provider-vsphere
+readonly BASE_IMAGE_REPO=ghcr.io/nutanix-cloud-native/cloud-provider-vsphere
 
 # CI images
 readonly CSI_IMAGE_CI=${BASE_IMAGE_REPO}/driver
@@ -132,8 +132,7 @@ function build_driver_images_linux() {
   docker buildx rm vsphere-csi-builder-win || echo "builder instance not found, safe to proceed"
   # With Windows enabled, the linux build is an arch-specific tag that the
   # manifest list publishes as ${CSI_IMAGE_NAME}:${VERSION}. Konvoy consumes
-  # that name directly. Skip the extra GHCR package when Windows is disabled,
-  # because this repo cannot create new packages under ghcr.io/mesosphere.
+  # that name directly, so publish it when the Windows build is disabled.
   if [ "$DO_WINDOWS_BUILD" = true ]; then
     tag="${CSI_IMAGE_NAME}-linux-${ARCH}:${VERSION}"
   else
