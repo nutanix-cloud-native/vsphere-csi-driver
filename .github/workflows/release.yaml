@@ -23,4 +23,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push container image
         run: |
-          make push-images BUILD_RELEASE_TYPE=release
+          # Windows tags are separate GHCR packages (driver-windows-*). This
+          # token can push the existing driver and syncer packages, and cannot
+          # create those new packages (403). Konvoy uses the linux images.
+          DO_WINDOWS_BUILD_ENV=false make push-images BUILD_RELEASE_TYPE=release

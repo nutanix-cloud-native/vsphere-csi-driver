@@ -130,7 +130,15 @@ function build_driver_images_windows() {
 function build_driver_images_linux() {
   echo "building ${CSI_IMAGE_NAME}:${VERSION} for linux"
   docker buildx rm vsphere-csi-builder-win || echo "builder instance not found, safe to proceed"
-  tag="${CSI_IMAGE_NAME}-linux-${ARCH}:${VERSION}"
+  # With Windows enabled, the linux build is an arch-specific tag that the
+  # manifest list publishes as ${CSI_IMAGE_NAME}:${VERSION}. Konvoy consumes
+  # that name directly. Skip the extra GHCR package when Windows is disabled,
+  # because this repo cannot create new packages under ghcr.io/mesosphere.
+  if [ "$DO_WINDOWS_BUILD" = true ]; then
+    tag="${CSI_IMAGE_NAME}-linux-${ARCH}:${VERSION}"
+  else
+    tag="${CSI_IMAGE_NAME}:${VERSION}"
+  fi
   docker buildx build \
    --platform "linux/$ARCH" \
    --output "${LINUX_IMAGE_OUTPUT}" \
