@@ -23,5 +23,4 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push container image
         run: |
-          # Konvoy uses the linux driver and syncer images.
-          DO_WINDOWS_BUILD_ENV=false make push-images BUILD_RELEASE_TYPE=release
+          make push-images BUILD_RELEASE_TYPE=release
