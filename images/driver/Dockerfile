@@ -16,7 +16,7 @@
 ##                               BUILD ARGS                                   ##
 ################################################################################
 # This build arg allows the specification of a custom Golang image.
-ARG GOLANG_IMAGE=golang:1.22
+ARG GOLANG_IMAGE=golang:1.24
 
 # This build arg allows the specification of a custom base image.
 ARG BASE_IMAGE=photon:5.0
@@ -54,23 +54,39 @@ ARG GIT_COMMIT
 LABEL git_commit=$GIT_COMMIT
 LABEL "maintainers"="Divyen Patel <divyenp@vmware.com>, Sandeep Pissay Srinivasa Rao <ssrinivas@vmware.com>, Xing Yang <yangxi@vmware.com>"
 
-RUN tdnf -y upgrade
-
 # install nfs-utils, util-linux and e2fsprogs
 # nfs-utils  : The nfs-utils package contains simple nfs client service.
 # util-linux : Utilities for handling file systems, consoles, partitions.
 # e2fsprogs  : The E2fsprogs package contains the utilities for handling the ext file system.
 # xfsprogs   : The xfsprogs package contains administration and debugging tools for the XFS file system
-
-RUN tdnf -y install \
-  nfs-utils \
-  util-linux \
-  e2fsprogs \
-  xfsprogs
-
-
-# Remove cached data
-RUN tdnf clean all
+# CVE-2025-15467: Photon openssl >= 3.0.18-2.ph5
+# CVE-2026-7598: Photon libssh2 >= 1.11.1-3.ph5 (upstream patch 256d04b)
+RUN set -eu; \
+    tdnf -y upgrade; \
+    tdnf -y install \
+      nfs-utils \
+      util-linux \
+      e2fsprogs \
+      xfsprogs \
+      openssl \
+      openssl-libs \
+      libssh2 \
+      rpm; \
+    check_min() { \
+      pkg="$1"; \
+      min="$2"; \
+      ver="$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$pkg")"; \
+      cmp="$(rpm --eval "%{lua:print(rpm.vercmp('${ver}', '${min}'))}")"; \
+      if [ "$cmp" -lt 0 ]; then \
+        echo "ERROR: $pkg ${ver} is older than required ${min}" >&2; \
+        exit 1; \
+      fi; \
+      echo "$pkg ${ver} satisfies >= ${min}"; \
+    }; \
+    check_min openssl 3.0.18-2.ph5; \
+    check_min openssl-libs 3.0.18-2.ph5; \
+    check_min libssh2 1.11.1-3.ph5; \
+    tdnf clean all
 
 COPY --from=builder /build/vsphere-csi /bin/vsphere-csi
 

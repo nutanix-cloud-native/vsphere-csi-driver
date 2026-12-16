@@ -26,7 +26,7 @@ set -x
 DO_WINDOWS_BUILD=${DO_WINDOWS_BUILD_ENV:-true}
 
 # BASE_REPO is the root path of the image repository
-readonly BASE_IMAGE_REPO=ghcr.io/mesosphere/cloud-provider-vsphere
+readonly BASE_IMAGE_REPO=ghcr.io/nutanix-cloud-native/cloud-provider-vsphere
 
 # CI images
 readonly CSI_IMAGE_CI=${BASE_IMAGE_REPO}/driver
@@ -49,7 +49,7 @@ BUILD_RELEASE_TYPE="${BUILD_RELEASE_TYPE:-}"
 # CUSTOM_REPO_FOR_GOLANG can be used to pass custom repository for golang builder image.
 # Please ensure it ends with a '/'.
 # Example: CUSTOM_REPO_FOR_GOLANG=<docker-registry>/dockerhub-proxy-cache/library/
-GOLANG_IMAGE=${CUSTOM_REPO_FOR_GOLANG:-}golang:1.22
+GOLANG_IMAGE=${CUSTOM_REPO_FOR_GOLANG:-}golang:1.24
 
 ARCH=amd64
 OSVERSION=1809
@@ -130,7 +130,14 @@ function build_driver_images_windows() {
 function build_driver_images_linux() {
   echo "building ${CSI_IMAGE_NAME}:${VERSION} for linux"
   docker buildx rm vsphere-csi-builder-win || echo "builder instance not found, safe to proceed"
-  tag="${CSI_IMAGE_NAME}-linux-${ARCH}:${VERSION}"
+  # With Windows enabled, the linux build is an arch-specific tag that the
+  # manifest list publishes as ${CSI_IMAGE_NAME}:${VERSION}. Konvoy consumes
+  # that name directly, so publish it when the Windows build is disabled.
+  if [ "$DO_WINDOWS_BUILD" = true ]; then
+    tag="${CSI_IMAGE_NAME}-linux-${ARCH}:${VERSION}"
+  else
+    tag="${CSI_IMAGE_NAME}:${VERSION}"
+  fi
   docker buildx build \
    --platform "linux/$ARCH" \
    --output "${LINUX_IMAGE_OUTPUT}" \

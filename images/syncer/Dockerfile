@@ -14,7 +14,7 @@
 ##                               BUILD ARGS                                   ##
 ################################################################################
 # This build arg allows the specification of a custom Golang image.
-ARG GOLANG_IMAGE=golang:1.22
+ARG GOLANG_IMAGE=golang:1.24
 
 # This build arg allows the specification of a custom base image.
 ARG BASE_IMAGE=photon:5.0
@@ -54,11 +54,31 @@ ARG GIT_COMMIT
 # This label will be overridden from driver base image
 LABEL git_commit=$GIT_COMMIT
 
-RUN tdnf -y upgrade
+# CVE-2025-15467: Photon openssl >= 3.0.18-2.ph5
+# CVE-2026-7598: Photon libssh2 >= 1.11.1-3.ph5 (upstream patch 256d04b)
+RUN set -eu; \
+    tdnf -y upgrade; \
+    tdnf -y install \
+      openssl \
+      openssl-libs \
+      libssh2 \
+      rpm; \
+    check_min() { \
+      pkg="$1"; \
+      min="$2"; \
+      ver="$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$pkg")"; \
+      cmp="$(rpm --eval "%{lua:print(rpm.vercmp('${ver}', '${min}'))}")"; \
+      if [ "$cmp" -lt 0 ]; then \
+        echo "ERROR: $pkg ${ver} is older than required ${min}" >&2; \
+        exit 1; \
+      fi; \
+      echo "$pkg ${ver} satisfies >= ${min}"; \
+    }; \
+    check_min openssl 3.0.18-2.ph5; \
+    check_min openssl-libs 3.0.18-2.ph5; \
+    check_min libssh2 1.11.1-3.ph5; \
+    tdnf clean all
 
 COPY --from=builder /build/vsphere-syncer /bin/vsphere-syncer
-
-# Remove cached data
-RUN tdnf clean all
 
 ENTRYPOINT ["/bin/vsphere-syncer"]
