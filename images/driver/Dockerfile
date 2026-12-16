@@ -62,7 +62,7 @@ LABEL "maintainers"="Divyen Patel <divyenp@vmware.com>, Sandeep Pissay Srinivasa
 # CVE-2025-15467: Photon openssl >= 3.0.18-2.ph5
 # CVE-2026-7598: Photon libssh2 >= 1.11.1-3.ph5 (upstream patch 256d04b)
 RUN set -eu; \
-    tdnf -y upgrade; \
+    tdnf -y --refresh upgrade; \
     tdnf -y install \
       nfs-utils \
       util-linux \
@@ -86,6 +86,7 @@ RUN set -eu; \
     check_min openssl 3.0.18-2.ph5; \
     check_min openssl-libs 3.0.18-2.ph5; \
     check_min libssh2 1.11.1-3.ph5; \
+    tdnf -y remove rpm; \
     tdnf clean all
 
 COPY --from=builder /build/vsphere-csi /bin/vsphere-csi
