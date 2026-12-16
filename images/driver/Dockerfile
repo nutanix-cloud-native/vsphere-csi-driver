@@ -16,7 +16,7 @@
 ##                               BUILD ARGS                                   ##
 ################################################################################
 # This build arg allows the specification of a custom Golang image.
-ARG GOLANG_IMAGE=golang:1.22
+ARG GOLANG_IMAGE=golang:1.24
 
 # This build arg allows the specification of a custom base image.
 ARG BASE_IMAGE=photon:5.0
@@ -54,23 +54,27 @@ ARG GIT_COMMIT
 LABEL git_commit=$GIT_COMMIT
 LABEL "maintainers"="Divyen Patel <divyenp@vmware.com>, Sandeep Pissay Srinivasa Rao <ssrinivas@vmware.com>, Xing Yang <yangxi@vmware.com>"
 
-RUN tdnf -y upgrade
-
 # install nfs-utils, util-linux and e2fsprogs
 # nfs-utils  : The nfs-utils package contains simple nfs client service.
 # util-linux : Utilities for handling file systems, consoles, partitions.
 # e2fsprogs  : The E2fsprogs package contains the utilities for handling the ext file system.
 # xfsprogs   : The xfsprogs package contains administration and debugging tools for the XFS file system
-
-RUN tdnf -y install \
-  nfs-utils \
-  util-linux \
-  e2fsprogs \
-  xfsprogs
-
-
-# Remove cached data
-RUN tdnf clean all
+# CVE-2025-15467: Photon openssl >= 3.0.18-2.ph5
+# CVE-2026-7598: Photon libssh2 >= 1.11.1-3.ph5 (upstream patch 256d04b)
+COPY hack/check-rpm-min.sh /tmp/check-rpm-min.sh
+RUN set -eu; \
+    tdnf -y --refresh upgrade; \
+    tdnf -y install \
+      nfs-utils \
+      util-linux \
+      e2fsprogs \
+      xfsprogs; \
+    sh /tmp/check-rpm-min.sh \
+      openssl 3.0.18-2.ph5 \
+      openssl-libs 3.0.18-2.ph5 \
+      libssh2 1.11.1-3.ph5; \
+    rm -f /tmp/check-rpm-min.sh; \
+    tdnf clean all
 
 COPY --from=builder /build/vsphere-csi /bin/vsphere-csi
 

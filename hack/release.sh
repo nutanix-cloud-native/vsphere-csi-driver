@@ -26,7 +26,7 @@ set -x
 DO_WINDOWS_BUILD=${DO_WINDOWS_BUILD_ENV:-true}
 
 # BASE_REPO is the root path of the image repository
-readonly BASE_IMAGE_REPO=ghcr.io/mesosphere/cloud-provider-vsphere
+readonly BASE_IMAGE_REPO=ghcr.io/nutanix-cloud-native/cloud-provider-vsphere
 
 # CI images
 readonly CSI_IMAGE_CI=${BASE_IMAGE_REPO}/driver
@@ -49,7 +49,7 @@ BUILD_RELEASE_TYPE="${BUILD_RELEASE_TYPE:-}"
 # CUSTOM_REPO_FOR_GOLANG can be used to pass custom repository for golang builder image.
 # Please ensure it ends with a '/'.
 # Example: CUSTOM_REPO_FOR_GOLANG=<docker-registry>/dockerhub-proxy-cache/library/
-GOLANG_IMAGE=${CUSTOM_REPO_FOR_GOLANG:-}golang:1.22
+GOLANG_IMAGE=${CUSTOM_REPO_FOR_GOLANG:-}golang:1.24
 
 ARCH=amd64
 OSVERSION=1809

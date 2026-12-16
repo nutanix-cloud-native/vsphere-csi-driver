@@ -14,7 +14,7 @@
 ##                               BUILD ARGS                                   ##
 ################################################################################
 # This build arg allows the specification of a custom Golang image.
-ARG GOLANG_IMAGE=golang:1.22
+ARG GOLANG_IMAGE=golang:1.24
 
 # This build arg allows the specification of a custom base image.
 ARG BASE_IMAGE=photon:5.0
@@ -54,11 +54,19 @@ ARG GIT_COMMIT
 # This label will be overridden from driver base image
 LABEL git_commit=$GIT_COMMIT
 
-RUN tdnf -y upgrade
+# CVE-2025-15467: Photon openssl >= 3.0.18-2.ph5
+# CVE-2026-7598: Photon libssh2 >= 1.11.1-3.ph5 (upstream patch 256d04b)
+# Floors apply only to packages already in the image. tdnf upgrade updates those.
+COPY hack/check-rpm-min.sh /tmp/check-rpm-min.sh
+RUN set -eu; \
+    tdnf -y --refresh upgrade; \
+    sh /tmp/check-rpm-min.sh \
+      openssl 3.0.18-2.ph5 \
+      openssl-libs 3.0.18-2.ph5 \
+      libssh2 1.11.1-3.ph5; \
+    rm -f /tmp/check-rpm-min.sh; \
+    tdnf clean all
 
 COPY --from=builder /build/vsphere-syncer /bin/vsphere-syncer
-
-# Remove cached data
-RUN tdnf clean all
 
 ENTRYPOINT ["/bin/vsphere-syncer"]
